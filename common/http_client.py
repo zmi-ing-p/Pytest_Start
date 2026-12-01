@@ -10,3 +10,7 @@ class HttpClient:
 
     def set_token(self, token):
         self.session.headers.update({"Authorization": f"Bearer {token}"})
+    
+    def post(self, url, **kwargs):
+        
+        return self.session.post(url, **kwargs)

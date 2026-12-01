@@ -4,6 +4,7 @@ from common.config_loader import get_base_url
 import allure
 
 
+# 两个用例测试：
 
 @pytest.mark.parametrize("post_id", [1, 2])
 @allure.title("查询帖子并验证作者信息")
@@ -40,3 +41,16 @@ def test_set_token(http_session):
     assert http_session.headers.get("Authorization") == "Bearer demo-token"
 
 
+def test_authorization_header(authenticated_client):
+    assert authenticated_client.session.headers.get("Authorization") == "Bearer demo-token"
+
+
+# **单元测试，完全不发真实网络请求**！
+# 目的：验证 `HttpClient` 的 `post` 方法，
+#       能不能把地址、参数原封不动传给底层的 session.post。
+def test_post_forwards_request(http_session, monkeypatch):
+    url = "https://example.test/posts"
+    monkeypatch.setattr(http_session, "post", lambda url, **kwargs: (url, kwargs))
+    client = HttpClient(http_session)
+    result = client.post(url, json={"title": "demo"})
+    assert result == (url, {"json": {"title": "demo"}})

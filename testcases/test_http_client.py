@@ -13,7 +13,7 @@ def test_get_post(http_session, post_id):
     client = HttpClient(http_session)
     url = f"{get_base_url()}/posts/{post_id}"
     with allure.step("请求帖子接口"):
-        resp = client.get(url)
+        resp = client.get(url, timeout=10)
 
     # 断言帖子接口状态码
     assert resp.status_code == 200
@@ -25,7 +25,7 @@ def test_get_post(http_session, post_id):
 
     # 请求用户接口
     user_url = f"{get_base_url()}/users/{user_id}"
-    user_resp = client.get(user_url)
+    user_resp = client.get(user_url, timeout=10)
 
     # 断言用户接口
     assert user_resp.status_code == 200
@@ -54,3 +54,25 @@ def test_post_forwards_request(http_session, monkeypatch):
     client = HttpClient(http_session)
     result = client.post(url, json={"title": "demo"})
     assert result == (url, {"json": {"title": "demo"}})
+
+@allure.title("创建帖子")
+def test_create_post(http_session):
+    client = HttpClient(http_session)
+    title = "pytest demo"
+    body = "created by pytest."
+    user_id = 1
+    url = f"{get_base_url()}/posts"
+    with allure.step("发送创建帖子请求"):
+        resp = client.post(
+            url,
+            json={"title": title, "body": body, "userId": user_id},
+            timeout=10,
+        )
+    assert resp.status_code == 201
+    resp_json = resp.json()
+    assert resp_json["title"] == title
+    assert resp_json["userId"] == user_id
+
+
+
+

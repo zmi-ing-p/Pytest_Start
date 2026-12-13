@@ -13,7 +13,7 @@ def test_get_post(http_session, post_id):
     client = HttpClient(http_session)
     url = f"{get_base_url()}/posts/{post_id}"
     with allure.step("请求帖子接口"):
-        resp = client.get(url, timeout=10)
+        resp = client.get(url)
 
     # 断言帖子接口状态码
     assert resp.status_code == 200
@@ -25,7 +25,7 @@ def test_get_post(http_session, post_id):
 
     # 请求用户接口
     user_url = f"{get_base_url()}/users/{user_id}"
-    user_resp = client.get(user_url, timeout=10)
+    user_resp = client.get(user_url)
 
     # 断言用户接口
     assert user_resp.status_code == 200
@@ -53,7 +53,23 @@ def test_post_forwards_request(http_session, monkeypatch):
     monkeypatch.setattr(http_session, "post", lambda url, **kwargs: (url, kwargs))
     client = HttpClient(http_session)
     result = client.post(url, json={"title": "demo"})
-    assert result == (url, {"json": {"title": "demo"}})
+    assert result == (url, {"json": {"title": "demo"}, "timeout": 10})
+
+
+def test_post_forwards_request_new(http_session, monkeypatch):
+    url = "https://example.test/posts"
+    monkeypatch.setattr(http_session, "post", lambda url, **kwargs: (url, kwargs))
+    client = HttpClient(http_session)
+    result = client.post(url, json={"title": "demo"},timeout=3)
+    assert result == (url, {"json": {"title": "demo"}, "timeout": 3})
+
+def test_get_uses_default_timeout(http_session, monkeypatch):
+    url = "https://example.test/posts"
+    monkeypatch.setattr(http_session, "get", lambda url, **kwargs: (url, kwargs))
+    client = HttpClient(http_session)
+    result = client.get(url)
+    assert result == (url, {"timeout": 10})
+
 
 @allure.title("创建帖子")
 def test_create_post(http_session):
@@ -66,7 +82,6 @@ def test_create_post(http_session):
         resp = client.post(
             url,
             json={"title": title, "body": body, "userId": user_id},
-            timeout=10,
         )
     assert resp.status_code == 201
     resp_json = resp.json()
